@@ -2,8 +2,7 @@
 
 A private cloud built from scratch on a single PC: deployed with OpenStack, automated with Terraform, and monitored against a 99.5% availability SLA.
 
-Mohamed Ait Ezzaouite - Master SITBD, FST Tanger
-Project for the Cloud and Edge Computing course (Prof. C. El Amrani)
+Mohamed Ait Ezzaouite
 
 ![Network topology in Horizon](docs/images/network-topology.png)
 
