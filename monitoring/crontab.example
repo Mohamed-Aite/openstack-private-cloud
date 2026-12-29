@@ -1,0 +1,1 @@
+*/5 * * * * . /opt/stack/devstack/openrc admin admin && /usr/bin/python3 /opt/stack/monitor.py

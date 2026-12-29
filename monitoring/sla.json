@@ -1,0 +1,8 @@
+{
+    "objectif_disponibilite": 99.5,
+    "verifications_totales": 0,
+    "verifications_reussies": 0,
+    "disponibilite_actuelle": 100.0,
+    "sla_respecte": true,
+    "derniere_mise_a_jour": "2026-04-10 10:00:00.000000"
+}
