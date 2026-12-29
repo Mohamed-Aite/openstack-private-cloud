@@ -1,0 +1,10 @@
+[[local|localrc]]
+ADMIN_PASSWORD=CHANGE_ME
+DATABASE_PASSWORD=$ADMIN_PASSWORD
+RABBIT_PASSWORD=$ADMIN_PASSWORD
+SERVICE_PASSWORD=$ADMIN_PASSWORD
+HOST_IP=192.168.56.101
+
+# Disable Heavy Storage Services to speed up installation
+disable_service cinder c-sch c-api c-vol
+disable_service swift

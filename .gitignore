@@ -1,0 +1,20 @@
+# Keys and secrets
+*.pem
+*.ppk
+local.conf
+openrc
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+
+# VM images
+*.qcow2
+*.img
+*.vdi
+
+# Python
+venv/
+__pycache__/
+*.db
