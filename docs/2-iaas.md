@@ -35,14 +35,28 @@ I stopped it (Shutoff) and started it again (Active) from Horizon to test Nova.
 
 ## Connection with PuTTY
 
-Windows doesn't know the 172.24.4.0/24 network, which only exists inside the VM. A route sends this traffic to the VM. It has to be added again after each reboot, in an administrator terminal:
+Windows doesn't know the 172.24.4.0/24 network, which only exists inside the VM. A route sends this traffic to the VM, added in an administrator terminal:
 
 ```
 route add 172.24.4.0 MASK 255.255.255.0 192.168.56.101
 ```
+
+This route is lost after a reboot. `route -p add` makes it permanent.
 
 ![PuTTY configuration](images/putty-config.png)
 
 The login uses the key, without a password. The ping to 8.8.8.8 shows that the instance reaches the internet:
 
 ![SSH session](images/cirros-ssh.png)
+
+## Projects
+
+OpenStack isolates resources by project. This instance is in the `demo` project, so `openstack server list` doesn't show it when the credentials are those of the `admin` project:
+
+```bash
+source openrc admin admin
+openstack server list                   # instances of the admin project only
+openstack server list --all-projects    # all instances, admin only
+```
+
+An action on an instance by its name, like `openstack server unpause My-First-VM`, can fail for the same reason. Load the credentials of the right project, or use the ID of the instance.

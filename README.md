@@ -39,11 +39,11 @@ flowchart LR
     end
 ```
 
-| Instance | Image | Private IP | Floating IP | Created with |
-|---|---|---|---|---|
-| My-First-VM | CirrOS 0.6.3 | 10.0.0.53 | 172.24.4.254 | Horizon |
-| SaaS-Ubuntu | Ubuntu 20.04 | 10.0.0.60 | 172.24.4.22 | Horizon |
-| CentOS-Terraform | CentOS 7 | 10.0.0.47 | none | Terraform |
+| Instance | Project | Image | Private IP | Floating IP | Created with |
+|---|---|---|---|---|---|
+| My-First-VM | demo | CirrOS 0.6.3 | 10.0.0.53 | 172.24.4.254 | Horizon |
+| SaaS-Ubuntu | demo | Ubuntu 20.04 | 10.0.0.60 | 172.24.4.22 | Horizon |
+| CentOS-Terraform | admin | CentOS 7 | 10.0.0.47 | none | Terraform |
 
 ### OpenStack services used
 
@@ -73,7 +73,7 @@ Cinder (volumes) and Swift (object storage) are disabled to save resources.
 - **IaaS**: CirrOS instance reachable over SSH with a key, with internet access
 - **SaaS**: TaskFlow reachable from the browser of the host PC
 - **IaC**: CentOS instance created by `terraform apply` in 21 seconds
-- **SLA**: an outage was simulated by stopping an instance, and the script marked the SLA as not respected
+- **SLA**: an outage was simulated by stopping an instance, and the first version of the script marked the SLA as not respected
 
 | TaskFlow | Terraform |
 |---|---|
@@ -85,8 +85,10 @@ Cinder (volumes) and Swift (object storage) are disabled to save resources.
 ├── devstack/local.conf.example   # DevStack configuration
 ├── terraform/main.tf             # CentOS instance
 ├── monitoring/
-│   ├── monitor.py                # Availability check
-│   ├── sla.json                  # SLA file, in its initial state
+│   ├── monitor.py                # Availability per instance and per day
+│   ├── test_monitor.py           # Tests with a simulated API
+│   ├── sla.json                  # SLA target
+│   ├── requirements.txt          # Python dependencies
 │   └── crontab.example           # Cron rule
 └── docs/                         # Guides and screenshots
 ```
@@ -109,7 +111,7 @@ cd <this repo>/terraform
 terraform init && terraform apply
 
 # 3. Monitoring
-pip install openstacksdk
+pip install -r ../monitoring/requirements.txt
 cp ../monitoring/monitor.py ../monitoring/sla.json /opt/stack/
 crontab -e    # add the line from monitoring/crontab.example
 ```

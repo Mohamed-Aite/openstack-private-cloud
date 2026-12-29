@@ -102,13 +102,13 @@ resource "openstack_networking_secgroup_rule_v2" "ssh_admin" {
 }
 ```
 
-A read-only credential for the monitoring script, instead of the `admin` password:
+A read-only credential for the monitoring script, instead of the `admin` password. It is created once per project:
 
 ```bash
 openstack application credential create sla-monitor --role reader
 ```
 
-It only allows reading, and it can be revoked without changing any password (least privilege).
+It only allows reading, and it can be revoked without changing any password (least privilege). The drawback is that it is limited to one project, while `all_projects=True` needs admin rights with Nova's default rules. The script would have to run once per project.
 
 ## Availability is part of security
 
