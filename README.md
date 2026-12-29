@@ -1,118 +1,121 @@
 # Private Cloud with OpenStack
 
+A private cloud built from scratch on a single PC: deployed with OpenStack, automated with Terraform, and monitored against a 99.5% availability SLA.
+
 Mohamed Ait Ezzaouite - Master SITBD, FST Tanger
+Project for the Cloud and Edge Computing course (Prof. C. El Amrani)
 
-Project for the Cloud and Edge Computing course (Prof. C. El Amrani). I built a small private cloud on my own PC, in three parts:
+![Network topology in Horizon](docs/images/network-topology.png)
 
-1. **Deploy**: OpenStack with DevStack, a CirrOS VM (IaaS) and a web app on an Ubuntu VM (SaaS)
-2. **Automate**: a CentOS VM created with Terraform
-3. **Monitor**: a Python script that checks the instances every 5 minutes against a 99.5% availability SLA
+## Overview
+
+| Part | What I did | Tools |
+|---|---|---|
+| 1. Deploy | Installed OpenStack, then ran a CirrOS VM (IaaS) and a web app on an Ubuntu VM (SaaS) | DevStack, Keystone, Nova, Neutron, Glance, Horizon |
+| 2. Automate | Created a CentOS VM from code | Terraform |
+| 3. Monitor | Checked the instances every 5 minutes and measured the availability against an SLA | Python, openstacksdk, Cron |
+
+Security runs through the three parts: SSH keys, security groups, network isolation and identity management. It has [its own page](docs/security.md), with what is in place and what is missing for production.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    PC[Windows PC<br/>browser, PuTTY] -->|route via 192.168.56.101| R
-    subgraph VB[VirtualBox VM: Ubuntu + DevStack]
-        R[router1<br/>public 172.24.4.0/24]
-        R --> C[My-First-VM<br/>CirrOS, 10.0.0.53]
-        R --> S[SaaS-Ubuntu<br/>TaskFlow, 10.0.0.60]
-        R --> T[CentOS-Terraform<br/>10.0.0.47]
-        TF[Terraform] -->|creates| T
-        CR[Cron, every 5 min] --> M[monitor.py]
-        M -->|Nova API| API[OpenStack API]
-        M --> J[(sla.json)]
+    PC["Windows PC<br/>browser, PuTTY"] -->|"route via 192.168.56.101"| R
+    subgraph VB["VirtualBox VM: Ubuntu + DevStack"]
+        R["router1<br/>public 172.24.4.0/24"]
+        subgraph NET["private network 10.0.0.0/26"]
+            C["My-First-VM<br/>CirrOS, 10.0.0.53"]
+            S["SaaS-Ubuntu<br/>TaskFlow, 10.0.0.60"]
+            T["CentOS-Terraform<br/>10.0.0.47"]
+        end
+        R --> C
+        R --> S
+        R --- T
+        TF["Terraform"] -->|"creates"| T
+        CR["Cron, every 5 min"] --> M["monitor.py"]
+        M -->|"reads instance states"| API["Nova API"]
+        M -->|"updates"| J[("sla.json")]
     end
 ```
 
-The host VM has 11 GB of RAM and 3 CPUs.
+| Instance | Image | Private IP | Floating IP | Created with |
+|---|---|---|---|---|
+| My-First-VM | CirrOS 0.6.3 | 10.0.0.53 | 172.24.4.254 | Horizon |
+| SaaS-Ubuntu | Ubuntu 20.04 | 10.0.0.60 | 172.24.4.22 | Horizon |
+| CentOS-Terraform | CentOS 7 | 10.0.0.47 | none | Terraform |
+
+### OpenStack services used
+
+| Service | Role | In this project |
+|---|---|---|
+| Keystone | Identity | Authenticates users, Terraform and the monitoring script |
+| Nova | Compute | Runs the instances and gives their state |
+| Neutron | Network | Private network, router, floating IPs, security groups |
+| Glance | Images | CirrOS, Ubuntu and CentOS images |
+| Horizon | Dashboard | Web interface |
+
+Cinder (volumes) and Swift (object storage) are disabled to save resources.
+
+## Documentation
+
+| Guide | Content |
+|---|---|
+| [1. Installation](docs/1-installation.md) | VirtualBox VM, `stack` user, DevStack, system and cloud identities |
+| [2. IaaS](docs/2-iaas.md) | Network, SSH key, security group, CirrOS instance, PuTTY |
+| [3. SaaS](docs/3-saas.md) | TaskFlow on an Ubuntu instance |
+| [4. Terraform](docs/4-terraform.md) | CentOS instance as code |
+| [5. SLA monitoring](docs/5-monitoring.md) | Availability script, Cron, outage test |
+| [Security](docs/security.md) | Controls in place, risks, hardening |
+
+## Results
+
+- **IaaS**: CirrOS instance reachable over SSH with a key, with internet access
+- **SaaS**: TaskFlow reachable from the browser of the host PC
+- **IaC**: CentOS instance created by `terraform apply` in 21 seconds
+- **SLA**: an outage was simulated by stopping an instance, and the script marked the SLA as not respected
+
+| TaskFlow | Terraform |
+|---|---|
+| ![TaskFlow home page](docs/images/taskflow-home.png) | ![terraform apply](docs/images/terraform-apply.png) |
 
 ## Repo content
 
-| Path | Description |
-|---|---|
-| `devstack/local.conf.example` | DevStack configuration (Cinder and Swift disabled to save resources) |
-| `terraform/main.tf` | CentOS instance |
-| `monitoring/monitor.py` | Availability check |
-| `monitoring/sla.json` | SLA file, in its initial state |
-| `monitoring/crontab.example` | Cron rule |
+```
+├── devstack/local.conf.example   # DevStack configuration
+├── terraform/main.tf             # CentOS instance
+├── monitoring/
+│   ├── monitor.py                # Availability check
+│   ├── sla.json                  # SLA file, in its initial state
+│   └── crontab.example           # Cron rule
+└── docs/                         # Guides and screenshots
+```
 
-## Part 1 - OpenStack
+The source code of TaskFlow is not in this repo yet.
 
-### Installation
+## Quick start
 
-On the Ubuntu VM, with a dedicated `stack` user that has sudo rights and `/opt/stack` as its home:
+You need an Ubuntu VM. Mine had 11 GB of RAM, 3 CPUs and a 100 GB disk.
 
 ```bash
-git clone https://opendev.org/openstack/devstack
-cd devstack
-# copy devstack/local.conf.example from this repo here as local.conf,
-# then set the password and HOST_IP
+# 1. OpenStack, as the stack user
+git clone https://opendev.org/openstack/devstack && cd devstack
+#    copy devstack/local.conf.example from this repo here as local.conf and edit it
 ./stack.sh
-```
 
-Horizon is then available at `http://<HOST_IP>/dashboard`. To use the command line, load the credentials first with `source openrc admin admin`.
+# 2. Terraform: needs a "CentOS" image and a "vbox-key" key pair in OpenStack
+source /opt/stack/devstack/openrc admin admin
+cd <this repo>/terraform
+terraform init && terraform apply
 
-### Network and IaaS
-
-Neutron connects the private network (10.0.0.0/26) to the public one (172.24.4.0/24) through a router:
-
-![Network topology in Horizon](docs/images/network-topology.png)
-
-I created a key pair, opened ICMP and SSH in the security group, launched a CirrOS instance and connected to it with PuTTY through its floating IP:
-
-![CirrOS instance](docs/images/cirros-instance.png)
-
-![SSH session on the CirrOS VM](docs/images/cirros-ssh.png)
-
-To reach the floating IPs from Windows, a route is needed. It has to be added again after each reboot:
-
-```
-route add 172.24.4.0 MASK 255.255.255.0 192.168.56.101
-```
-
-### SaaS: TaskFlow
-
-TaskFlow is a multi-user task manager (Flask, SQLite, Bootstrap) that runs on an Ubuntu 20.04 instance. Users sign up, create tasks with a priority, and follow their status. Port 8080 is open in the security group, so it can be reached from the browser of the PC:
-
-![TaskFlow home page](docs/images/taskflow-home.png)
-
-![Task dashboard](docs/images/taskflow-tasks.png)
-
-## Part 2 - Terraform
-
-`main.tf` describes the CentOS VM. It needs a `CentOS` image in Glance and the `vbox-key` key pair.
-
-```bash
-source ~/devstack/openrc admin admin
-cd terraform
-terraform init
-terraform apply
-```
-
-![terraform apply](docs/images/terraform-apply.png)
-
-The instance was created in 21 seconds and shows up in Horizon:
-
-![CentOS instance in Horizon](docs/images/centos-horizon.png)
-
-## Part 3 - SLA monitoring
-
-Every 5 minutes, `monitor.py` asks Nova for the state of the instances, updates the counters in `sla.json`, and compares the availability with the 99.5% target.
-
-```bash
+# 3. Monitoring
 pip install openstacksdk
-cp monitoring/monitor.py monitoring/sla.json /opt/stack/
+cp ../monitoring/monitor.py ../monitoring/sla.json /opt/stack/
 crontab -e    # add the line from monitoring/crontab.example
 ```
 
-To test it, I stopped the instance. The next check failed and the SLA was marked as not respected:
-
-![sla.json after the outage](docs/images/sla-outage.png)
-
 ## Limitations
 
-- A check succeeds as soon as one instance is active, so an outage of a single VM is not seen while another one is running.
-- The counters are never reset, so the rate covers the whole period since the start and not each day.
-- If the OpenStack API doesn't answer, the script stops with an error and the check isn't counted.
-- DevStack is made for testing, not for production.
+- DevStack is made for testing. Everything runs on one machine, so if it stops, the whole cloud stops.
+- The monitoring script has known limits, listed in [its guide](docs/5-monitoring.md#limitations).
+- Traffic to Horizon and TaskFlow is not encrypted. See [Security](docs/security.md).
