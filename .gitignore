@@ -2,7 +2,9 @@
 *.pem
 *.ppk
 local.conf
-openrc
+*openrc*
+clouds.yaml
+.env
 
 # Terraform
 .terraform/
@@ -18,3 +20,7 @@ openrc
 venv/
 __pycache__/
 *.db
+
+# Monitoring output
+*.log
+*.tmp
